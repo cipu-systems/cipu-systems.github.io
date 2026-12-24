@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIPU: a serving runtime for robot fleets</title>
+<meta name="description" content="CIPU runs robot policies and multi-robot world models across the GPUs of one machine: robots working together are computed as one group, single-robot policies are batched, and every robot's action chunks start on one clock.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CIPU: a serving runtime for robot fleets">
+<meta property="og:description" content="Robot policies and multi-robot world models on shared GPUs, on one clock. Measured on EC-MAWAM, GR00T N1.7 and pi0.5.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Crect x='5' y='8' width='22' height='4' fill='%237cc4ff'/%3E%3Crect x='5' y='14' width='9' height='4' fill='%23fff'/%3E%3Crect x='16' y='14' width='11' height='4' fill='%23fff'/%3E%3Crect x='5' y='20' width='16' height='4' fill='%237cc4ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="w">
+    <a class="brand" href="#top">cipu</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#install">Install</a><a href="#how">How it works</a><a href="#results">Results</a><a href="#capacity">Robots per GPU</a><a href="#status">Status</a><a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="w">
+    <div>
+      <h1>A serving runtime for robot fleets on shared GPUs</h1>
+      <p class="lead">CIPU runs robot policies and multi-robot world models across the GPUs of one machine. Robots that are working together are computed as one group, single-robot policies are batched, and every robot's action chunks start on the same clock.</p>
+      <div class="btns">
+        <a class="btn pri" href="downloads/cipu-0.1.0-py3-none-any.whl" download>Download v0.1.0</a>
+        <a class="btn sec" href="#install">Install with pip</a>
+      </div>
+      <p class="meta mono">Python 3.10–3.13 · macOS, Linux · runs in simulation, no GPU needed</p>
+    </div>
+    <div class="term" role="img" aria-label="Terminal: installing CIPU and simulating a four-GPU node with 13 robots, no late chunks">
+<pre><span class="p">$ </span><span class="c">pip install https://cipu-systems.github.io/downloads/cipu-0.1.0-py3-none-any.whl</span>
+<span class="p">$ </span><span class="c">cipu node simulate h100x4_ec-mawam_groot --duration 20</span>
+node: 4 workers, 13 robots, 20.0 s
+model        robots  chunks  late  stops  step-downs
+ec_mawam          6     114     0      0  -
+groot_g1          7     329     0      0  -
+worker    busy  groups
+gpu0      0.74  ec_mawam(r000 r001)
+gpu1      0.74  ec_mawam(r002 r003)
+gpu2      0.74  ec_mawam(r004 r005)
+gpu3      0.77  groot_g1(r006), groot_g1(r007), groot_g1(r008), groot_g1(r009), groot_g1(r010), groot_g1(r011), groot_g1(r012)
+chunk boundaries: common period 3.200 s, spread max <span class="ok">0.0 ms</span> over 5 boundaries
+robots' view: running 100.0% of served time, 0 holds, 0 explicit stops, 0 expired stops</pre>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="w">
+    <h2>Install</h2>
+    <div class="cols">
+      <div>
+        <div class="code">
+          <div class="code-h"><span>With pip</span><button class="copy" type="button" data-copy="pip install https://cipu-systems.github.io/downloads/cipu-0.1.0-py3-none-any.whl">Copy</button></div>
+          <pre>pip install \
+  https://cipu-systems.github.io/downloads/cipu-0.1.0-py3-none-any.whl</pre>
+        </div>
+        <div class="code">
+          <div class="code-h"><span>Or run once with uv, without installing</span><button class="copy" type="button" data-copy="uvx --from https://cipu-systems.github.io/downloads/cipu-0.1.0-py3-none-any.whl cipu node simulate h100x4_ec-mawam_groot">Copy</button></div>
+          <pre>uvx --from \
+  https://cipu-systems.github.io/downloads/cipu-0.1.0-py3-none-any.whl \
+  cipu node simulate h100x4_ec-mawam_groot</pre>
+        </div>
+        <div class="code">
+          <div class="code-h"><span>Try it</span><button class="copy" type="button" data-copy="cipu node simulate h100x4_ec-mawam_groot&#10;cipu node capacity h100x4_ec-mawam_groot&#10;cipu calibration ec-mawam_h100-80gb&#10;cipu node simulate a100-40gb_ec-mawam">Copy</button></div>
+          <pre>cipu node simulate h100x4_ec-mawam_groot  <span class="cm"># 4 H100s, two models</span>
+cipu node capacity h100x4_ec-mawam_groot  <span class="cm"># robots per GPU</span>
+cipu calibration ec-mawam_h100-80gb       <span class="cm"># one H100, by group size</span>
+cipu node simulate a100-40gb_ec-mawam     <span class="cm"># A100 40GB: falls back</span></pre>
+        </div>
+      </div>
+      <div class="notes">
+        <p>Python 3.10 to 3.13. pip also installs PyTorch. On a Linux machine without a GPU, install the CPU build first: <code>pip install torch --index-url https://download.pytorch.org/whl/cpu</code></p>
+        <p>This release simulates the GPUs. The models are CPU stand-ins timed by costs we measured on the real models, so a run shows what the runtime does with those costs. Model weights and the EC-MAWAM serving code are not included.</p>
+        <p><a href="downloads/cipu-0.1.0-py3-none-any.whl" download>cipu-0.1.0-py3-none-any.whl</a>, 160 KB<br><span class="sha mono">SHA-256 3276cbef60787bd35fc86a7e595e0fcd1465a8631dd145c37fc918adaabeb944</span></p>
+        <p>Licensed under <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a>: free for research, teaching and other noncommercial use. Commercial use needs a license from us, see <a href="#contact">Contact</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="w">
+    <h2>How it works</h2>
+    <p>One process drives every GPU in the machine. Each step it collects finished calls, sends chunks to robots, regroups robots that started or stopped working together, places groups on GPUs, and starts one call per idle GPU, earliest deadline first.</p>
+    <figure class="trace">
+      <div class="bar-top">
+        <div class="seg" role="group" aria-label="When a GR00T robot's next chunk starts">
+          <button type="button" id="m-grid" aria-pressed="true">release: grid</button>
+          <button type="button" id="m-arr" aria-pressed="false">release: arrival</button>
+        </div>
+        <dl class="read">
+          <div><dt>boundary spread</dt><dd id="r1" data-grid="0 ms" data-arr="345 ms">0 ms</dd></div>
+          <div><dt>G1 robots per call</dt><dd id="r2" data-grid="6.6" data-arr="2.3">6.6</dd></div>
+          <div><dt>gpu3 busy</dt><dd id="r3" data-grid="78%" data-arr="95%">78%</dd></div>
+        </dl>
+      </div>
+      <svg id="tl" role="img" aria-label="Trace of four GPUs over 6.4 seconds: three EC-MAWAM pairs with 1.07 second chunks and seven GR00T robots with 0.4 second chunks. On one grid every chunk boundary meets every 3.2 seconds, where two pairs swap partners."></svg>
+      <figcaption>Simulated node, 60 s: four H100s, three EC-MAWAM pairs and seven GR00T N1.7 robots on Unitree G1 humanoids, timed by measured costs. With <code>release: grid</code> every model's chunks start on one grid, so boundaries meet every 3.2 s, pairs can swap partners at a shared boundary and the G1 robots share calls. With <code>release: arrival</code> each G1 robot starts its next chunk when its result arrives. No late chunks either way.</figcaption>
+    </figure>
+    <dl class="mods">
+      <div><dt>timeline</dt><dd>One chunk grid for every model. A late chunk keeps its start and the robot skips the stale actions, so a robot's grid never shifts.</dd></div>
+      <div><dt>calibration</dt><dd>Measured chunk times per model and GPU type, by preset and group size. They decide what to serve at each group size and control rate.</dd></div>
+      <div><dt>placement</dt><dd>Groups go on GPUs by share of the chunk period and by memory, and stay where their state is. Batching models are costed as batches.</dd></div>
+      <div><dt>regroup</dt><dd>When partners change, the new group's state is built from its members' state, on one GPU or across GPUs, if the model's certificate allows that kind of regroup. Otherwise it is rebuilt from history.</dd></div>
+      <div><dt>admission</dt><dd>A robot is admitted only if a dry run of placement still fits. Under overload a robot steps down: late chunk, faster preset, single-robot fallback, safe stop. Every step is logged.</dd></div>
+      <div><dt>workers</dt><dd>One persistent thread per GPU runs every call for that GPU, because H100 attention plans are cached per thread.</dd></div>
+      <div><dt>adapters</dt><dd>A model plugs in as it is, without retraining: an adapter exports and imports one robot's state and declares group limits. A certification run on a GPU decides which regroups are safe.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="results">
+  <div class="w">
+    <h2>Results</h2>
+    <p>Measured on rented H100 80GB and A100 40GB GPUs, 9–23 Dec 2026: EC-MAWAM (EmbodiedCity, <a href="https://arxiv.org/abs/2611.29501">arXiv 2611.29501</a>) on its open_door_place_pot task, replayed open loop. None of it is about NV-MAWAM (NVIDIA, <a href="https://arxiv.org/abs/2611.25105">arXiv 2611.25105</a>).</p>
+    <div class="charts">
+      <div class="chart">
+        <h3>Computing robots apart</h3>
+        <p>Change in actions when robots are computed apart instead of jointly</p>
+        <div class="row"><span class="lab">Same robots, another random seed</span><span class="bar"><i style="width:1.5%"></i></span><b>1.7–1.9%</b></div>
+        <div class="row"><span class="lab">Two unrelated pairs</span><span class="bar"><i style="width:3.1%"></i></span><b>2.8–4.0%</b></div>
+        <div class="row"><span class="lab">One cooperating pair</span><span class="bar"><i class="hi" style="width:100%"></i></span><b>129%</b></div>
+      </div>
+      <div class="chart budget" style="--b:39.1%">
+        <h3>Time per chunk on one H100</h3>
+        <p>Generate plus feedback for one 32-action chunk. Dashed line: 0.85 s, 80% of a 30 Hz chunk</p>
+        <div class="row"><span class="lab">Pair, as released (eager)</span><span class="bar"><i style="width:100%"></i></span><b>2.18 s</b></div>
+        <div class="row"><span class="lab">Pair, realtime preset</span><span class="bar"><i style="width:57.3%"></i></span><b>1.25 s</b></div>
+        <div class="row"><span class="lab">Pair, exact serving changes</span><span class="bar"><i style="width:40.4%"></i></span><b>0.88 s</b></div>
+        <div class="row"><span class="lab">Pair, plus 3 video steps</span><span class="bar"><i class="hi" style="width:37.5%"></i></span><b>0.82 s</b></div>
+        <div class="row"><span class="lab">Four robots jointly</span><span class="bar"><i style="width:81.2%"></i></span><b>1.77 s</b></div>
+        <p class="after">Exact changes: one cache per guidance branch, no unused branch in action denoising, compiled blocks. Three video steps instead of four change actions by 0.9%, within seed noise of 2.7–2.9%. The pair's 0.82 s is p95.</p>
+      </div>
+    </div>
+    <div class="tw">
+      <table>
+        <caption>Other measurements</caption>
+        <tbody>
+          <tr><th>Save and restore one robot's state</th><td>Bit-exact: the history cache and VAE state come back unchanged</td></tr>
+          <tr><th>Two pairs swap partners by moving state</th><td>1.0–1.1% action change, seed noise 3.1–4.2%: allowed</td></tr>
+          <tr><th>Merge, split groups</th><td>13% and 4.5–25%, seed noise 2.2–3.6%: refused on this checkpoint</td></tr>
+          <tr><th>A pair's state</th><td>11.95 GB: 0.018 s to copy within one GPU, 0.25 s each way to host memory</td></tr>
+          <tr><th>One pair on the real 30 Hz clock</th><td>0% late chunks, no robot ever without actions</td></tr>
+          <tr><th>Same work on a new thread, H100</th><td>2.3× slower: attention plans are cached per thread</td></tr>
+          <tr><th>A100 40GB</th><td>A pair takes 1.99 s per chunk, 2.4× the H100. One robot fits 25 Hz.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="capacity">
+  <div class="w">
+    <h2>Robots per GPU</h2>
+    <p>Each model alone, within 80% of each chunk</p>
+    <div class="chart solo">
+        <div class="row"><span class="lab">EC-MAWAM at 30 Hz, H100</span><span class="bar"><i class="hi" style="width:2.8%"></i></span><b>2</b></div>
+        <div class="row"><span class="lab">GR00T N1.7 on G1 at 50 Hz, H100</span><span class="bar"><i class="hi" style="width:9.7%"></i></span><b>7</b></div>
+        <div class="row"><span class="lab">pi0.5, H100</span><span class="bar"><i class="hi" style="width:44.4%"></i><i class="fit" style="width:55.6%"></i></span><b>32–72</b></div>
+        <div class="row"><span class="lab">EC-MAWAM at 30 Hz, A100 40GB</span><span class="bar"></span><b>0</b></div>
+        <p class="after">EC-MAWAM: one pair per H100 at 77% of each chunk; nothing fits a 30 Hz chunk on the A100. GR00T: measured 22 Dec with 20 actions per call, as in NVIDIA's GR00T-WholeBodyControl, and limited by CPU preprocessing rather than the GPU. pi0.5: 32 measured; 72 is a linear fit assuming each call covers 1 s of actions, untested past 32 (hatched).</p>
+    </div>
+    <div class="cols">
+      <div class="notes">
+        <h3>Why the numbers differ</h3>
+        <p>EC-MAWAM's robots attend to each other, so a group is one call and its cost grows with the group. Single-robot policies batch instead: pi0.5 ran 32 robots in one 368 ms call, against 39 ms each alone, 3.4× less GPU time per robot. The shared clock keeps those batches full.</p>
+      </div>
+      <div class="notes">
+        <h3>Next for single-robot policies</h3>
+        <ul>
+          <li>Image preprocessing off the serving CPU, which capped GR00T</li>
+          <li>CUDA graphs and compiled or TensorRT engines per batch size</li>
+          <li>Compute shared inputs once, such as a scene camera or a common prompt</li>
+          <li>Reuse work whose inputs did not change, certified per model like regroups</li>
+          <li>Fewer calls per robot: longer executed horizons, real-time chunking</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="status">
+  <div class="w">
+    <h2>Status</h2>
+    <div class="status">
+      <div>
+        <h3>Works today</h3>
+        <p>The serving changes, state moves and regroup certificates under Results run on GPUs as research code. The runtime in this download runs in simulation, timed by those measurements. Its EC-MAWAM adapter is written but has not run on a GPU.</p>
+      </div>
+      <div>
+        <h3>Next</h3>
+        <ol>
+          <li>Four H100s: state moves across GPUs, and a mixed fleet on one clock with the real model servers</li>
+          <li>The runtime on GPUs, with the EC-MAWAM adapter</li>
+          <li>Closed loop: task success with CIPU serving the robots</li>
+          <li>A task where partners change mid-episode</li>
+          <li>Worker processes with CUDA IPC, several machines, concurrent calls on one GPU</li>
+          <li>A compiler for grouped attention, if the measurements show it pays</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Limits</h3>
+        <ul>
+          <li>Grouping and state moves are measured on EC-MAWAM only, with a checkpoint trained for two robots. Only moves and swaps are certified on it.</li>
+          <li>Everything is open loop so far. Task success is not measured.</li>
+          <li>Attention over the history cache is 22–28% of EC-MAWAM's GPU time, and attention between robots is only part of that. Splitting a group saves less than 1.3–1.4× in compute. What it buys is groups small enough to finish within a chunk, each on its own GPU.</li>
+          <li>Cross-GPU moves and the mixed fleet on real servers are untested until the four-GPU run.</li>
+          <li>One process drives all GPUs, and calls on one GPU run one at a time. CPU preprocessing and network time are not in the cost tables.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="w">
+    <div>
+      <h2>Contact</h2>
+      <p class="dim" style="margin-top:12px">Questions, results, or a commercial license.</p>
+    </div>
+    <a class="mail" href="mailto:jjb2271@columbia.edu">jjb2271@columbia.edu</a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="w">
+    <p>© 2026 The CIPU Systems authors. The runtime is licensed under <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a>.</p>
+    <p>EC-MAWAM (EmbodiedCity), NV-MAWAM and GR00T N1.7 (NVIDIA), and pi0.5 (Physical Intelligence) belong to their authors. CIPU is not affiliated with them. Updated 24 Dec 2026.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const svg = document.getElementById('tl'), NS = 'http://www.w3.org/2000/svg';
+  const T = 6.4, EC = 16 / 15, G = 0.4, SW = 3.2;
+  const lanes = [
+    {label: 'gpu0 · EC-MAWAM pair, robots 1 and 2 · 1.07 s chunks', short: 'gpu0 · EC-MAWAM, robots 1, 2', ec: ['1·2', '1·2']},
+    {label: 'gpu1 · EC-MAWAM pair, robots 3 and 4', short: 'gpu1 · EC-MAWAM, robots 3, 4', ec: ['3·4', '3·6']},
+    {label: 'gpu2 · EC-MAWAM pair, robots 5 and 6', short: 'gpu2 · EC-MAWAM, robots 5, 6', ec: ['5·6', '5·4']},
+    {label: 'gpu3 · GR00T N1.7, seven G1 robots · 0.4 s chunks', short: 'gpu3 · GR00T N1.7, 7 G1 robots'}
+  ];
+  // release: arrival. Each robot's boundaries wander; an illustration, not a recording.
+  const off = [0.05, 0.17, 0.29, 0.11, 0.34, 0.23, 0.02];
+  const len = (i, k) => 0.38 + 0.06 * Math.sin(1.7 * k + 2.3 * i);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mode = 'grid', ph = null, W = 0;
+
+  const mk = (n, a, p) => {
+    const e = document.createElementNS(NS, n);
+    for (const k in a) e.setAttribute(k, a[k]);
+    p.appendChild(e);
+    return e;
+  };
+
+  function draw() {
+    W = Math.floor(svg.getBoundingClientRect().width);
+    if (!W) return;
+    svg.textContent = '';
+    const x = t => t / T * W, top = 30, lab = 20, eh = 24, gh = 6, gg = 2, gap = 14, sw = 20, narrow = W < 600;
+    let y = top;
+    const P = [];
+    lanes.forEach((L, i) => {
+      if (i === 2) y += sw;
+      const h = L.ec ? eh : 7 * gh + 6 * gg;
+      P.push({L, ly: y + 14, by: y + lab, h});
+      y += lab + h + gap;
+    });
+    const bottom = y - gap, H = bottom + 30;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.height = H + 'px';
+    const cp = mk('clipPath', {id: 'cp'}, mk('defs', {}, svg));
+    mk('rect', {x: 0, y: 0, width: W, height: H}, cp);
+    const g = mk('g', {'clip-path': 'url(#cp)'}, svg);
+
+    for (const p of P) {
+      mk('text', {x: 0, y: p.ly, class: 'll'}, svg).textContent = narrow ? p.L.short : p.L.label;
+      if (p.L.ec) {
+        for (let k = 0; k * EC < T - 1e-9; k++) {
+          const a = k * EC, b = Math.min(a + EC, T), w = x(b) - x(a) - 2;
+          mk('rect', {x: x(a) + 1, y: p.by, width: Math.max(w, 1), height: p.h, rx: 2, class: 'ec'}, g);
+          if (w > 38) mk('text', {x: x(a) + 1 + w / 2, y: p.by + p.h / 2 + 4.5, class: 'bl'}, g).textContent = p.L.ec[a >= SW - 1e-9 ? 1 : 0];
+        }
+      } else {
+        for (let i = 0; i < 7; i++) {
+          const ry = p.by + i * (gh + gg);
+          let a = mode === 'grid' ? 0 : off[i] - 0.4, k = 0;
+          while (a < T) {
+            const b = a + (mode === 'grid' ? G : len(i, k)), a0 = Math.max(a, 0);
+            if (b > 0) mk('rect', {x: x(a0) + 1, y: ry, width: Math.max(x(b) - x(a0) - 2, 1), height: gh, rx: 1, class: 'g1'}, g);
+            a = b;
+            k++;
+          }
+        }
+      }
+    }
+
+    // Where every model's boundaries meet
+    const xs = x(SW);
+    mk('line', {x1: xs, x2: xs, y1: top - 6, y2: bottom + 6, class: 'sl'}, svg);
+    mk('text', {x: xs, y: 16, class: 'sk', 'text-anchor': 'middle'}, svg).textContent =
+      mode === 'grid' ? 'all boundaries meet at 3.2 s' : 'G1 boundaries drift off the grid';
+
+    // Two pairs swap partners at that boundary
+    const y1 = P[1].by + P[1].h, y2 = P[2].by;
+    mk('line', {x1: xs, x2: xs, y1: y1, y2: y2, class: 'sw'}, svg);
+    mk('circle', {cx: xs, cy: y1, r: 3.5, class: 'sd'}, svg);
+    mk('circle', {cx: xs, cy: y2, r: 3.5, class: 'sd'}, svg);
+    const st = mk('text', {x: xs + 9, y: y1 + gap + 13, class: 'sk'}, svg);
+    for (const s of ['robots 4 and 6 swap partners: state moved, not rebuilt', '4 and 6 swap: state moved', 'swap']) {
+      st.textContent = s;
+      const w = st.getComputedTextLength();
+      if (xs + 9 + w <= W) { st.setAttribute('x', xs + 9); st.setAttribute('text-anchor', 'start'); break; }
+      if (xs - 9 - w >= 0) { st.setAttribute('x', xs - 9); st.setAttribute('text-anchor', 'end'); break; }
+    }
+
+    const ticks = [0, 1.6, 3.2, 4.8, 6.4];
+    ticks.forEach((t, i) => {
+      mk('text', {x: x(t), y: H - 8, class: 'ax', 'text-anchor': i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle'}, svg)
+        .textContent = i === ticks.length - 1 ? '6.4 s' : String(t);
+    });
+
+    ph = reduce ? null : mk('line', {x1: 0, x2: 0, y1: top - 6, y2: bottom + 6, class: 'ph'}, svg);
+  }
+
+  const out = ['r1', 'r2', 'r3'].map(id => document.getElementById(id));
+  const btn = {grid: document.getElementById('m-grid'), arr: document.getElementById('m-arr')};
+  function setMode(m) {
+    mode = m;
+    for (const k in btn) btn[k].setAttribute('aria-pressed', String(k === m));
+    for (const d of out) d.textContent = d.dataset[m];
+    draw();
+  }
+  btn.grid.addEventListener('click', () => setMode('grid'));
+  btn.arr.addEventListener('click', () => setMode('arr'));
+
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy);
+        b.textContent = 'Copied';
+      } catch (e) {
+        const r = document.createRange(), s = getSelection();
+        r.selectNodeContents(b.closest('.code').querySelector('pre'));
+        s.removeAllRanges();
+        s.addRange(r);
+        b.textContent = 'Selected';
+      }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+
+  let vis = false, raf = 0;
+  function tick(now) {
+    if (ph && W) {
+      const px = ((now / 1000) % T) / T * W;
+      ph.setAttribute('x1', px);
+      ph.setAttribute('x2', px);
+    }
+    raf = vis ? requestAnimationFrame(tick) : 0;
+  }
+  let lastW = -1;
+  const ro = new ResizeObserver(() => {
+    const w = Math.floor(svg.getBoundingClientRect().width);
+    if (w !== lastW) { lastW = w; draw(); }
+  });
+  ro.observe(svg);
+  const io = new IntersectionObserver(es => {
+    vis = es[0].isIntersecting;
+    if (vis && !raf && !reduce) raf = requestAnimationFrame(tick);
+  });
+  io.observe(svg);
+  if (document.fonts) document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
