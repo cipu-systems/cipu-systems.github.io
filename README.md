@@ -34,4 +34,8 @@ The measured numbers on the page come from the cipu repository: `research/viabil
 (stage 1, stage 1b, E7), `docs/DESIGN.md` (Part 4, node runtime), `configs/calibration/`, and the
 fleet benchmark's 22 Dec H100 run. When those change, update the page.
 
+When you change `style.css`, bump the `?v=` number on its link in `index.html`. GitHub Pages
+lets browsers cache files for 10 minutes, and without the bump a visitor can get the new page
+with the old stylesheet.
+
 `.nojekyll` tells GitHub Pages to serve the files as they are, without running Jekyll.
