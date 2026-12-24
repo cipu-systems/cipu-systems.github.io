@@ -132,6 +132,7 @@ td{color:var(--ink)}
 
 /* contact and footer */
 .contact .w{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:end;justify-content:space-between}
+.mails{display:flex;flex-direction:column;gap:8px}
 .mail{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:clamp(18px,2.4vw,24px);overflow-wrap:anywhere}
 footer{border-top:1px solid var(--line);padding-block:28px 40px}
 footer p{font-size:13.5px;color:var(--faint)}
